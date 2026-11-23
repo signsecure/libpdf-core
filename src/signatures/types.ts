@@ -111,6 +111,8 @@ export type SignatureAppearanceProvider = (
 export interface SignatureAppearanceOptions {
   /** One or more page placements. Omit only when reusing existing visible widgets. */
   placements?: SignatureAppearancePlacement[];
+  /** Compatibility mode: share a widget across distinct pages with identical rectangles. */
+  shareWidgetAcrossPages?: boolean;
 
   /** Built-in layout. Defaults to `"description"`. */
   mode?: SignatureRenderMode;

@@ -444,12 +444,18 @@ export class PDFSignature {
     }
 
     const fieldDict = field.getDict();
-    const kids = placements.length > 1 ? new PdfArray() : undefined;
+    const first = placements[0];
+    const shareWidget = appearance.shareWidgetAcrossPages && first && placements.length > 1 &&
+      new Set(placements.map(p => p.pageIndex)).size === placements.length &&
+      placements.every(({ rect }) => rect.x === first.rect.x && rect.y === first.rect.y &&
+        rect.width === first.rect.width && rect.height === first.rect.height);
+    const widgetPlacements = shareWidget ? [first] : placements;
+    const kids = widgetPlacements.length > 1 ? new PdfArray() : undefined;
     if (kids) {
       fieldDict.set("Kids", kids);
     }
 
-    for (const placement of placements) {
+    for (const placement of widgetPlacements) {
       const page = this.pdf.getPage(placement.pageIndex);
 
       if (!page) {
@@ -490,6 +496,11 @@ export class PDFSignature {
         this.addAnnotationToPage(page.dict, widgetRef);
       } else {
         this.addAnnotationToPage(page.dict, fieldRef);
+        if (shareWidget) {
+          for (const other of placements.slice(1)) {
+            this.addAnnotationToPage(this.pdf.getPage(other.pageIndex)!.dict, fieldRef);
+          }
+        }
       }
     }
   }
