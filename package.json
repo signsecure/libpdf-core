@@ -1,6 +1,6 @@
 {
   "name": "@signsecure/libpdf-core",
-  "version": "0.4.1-signsecure.1",
+  "version": "0.5.3-signsecure.1",
   "description": "SignSecure's OpenPDF-compatible fork of the modern LibPDF TypeScript library",
   "keywords": [
     "digital-signature",
@@ -76,7 +76,7 @@
     "pkijs": "^3.4.0"
   },
   "devDependencies": {
-    "@cantoo/pdf-lib": "^2.7.1",
+    "@cantoo/pdf-lib": "^2.9.1",
     "@google-cloud/kms": "^5.5.1",
     "@google-cloud/secret-manager": "^6.1.3",
     "@types/bun": "^1.3.14",
