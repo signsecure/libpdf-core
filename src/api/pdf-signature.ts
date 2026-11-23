@@ -192,6 +192,7 @@ export class PDFSignature {
       valueRef: signatureRef,
       namePrefix: "Signature_",
       reuseFirstEmpty: true,
+      placements: resolved.appearance?.placements,
     });
 
     await this.configureSignatureField(signatureField, firstPageRef, resolved.appearance, {
@@ -329,6 +330,7 @@ export class PDFSignature {
     valueRef: PdfRef;
     namePrefix: string;
     reuseFirstEmpty: boolean;
+    placements?: SignatureAppearancePlacement[];
   }): SignatureField {
     const { fieldName, valueRef, namePrefix, reuseFirstEmpty } = options;
 
@@ -339,6 +341,8 @@ export class PDFSignature {
     const existingNames = new Set<string>();
 
     let signatureField: SignatureField | undefined;
+
+    const requested = options.placements && this.resolveAppearancePlacements(options.placements);
 
     for (const field of form.getFields()) {
       existingNames.add(field.name);
@@ -365,8 +369,10 @@ export class PDFSignature {
 
       // If no name requested, optionally reuse the first empty signature field
       if (!fieldName && reuseFirstEmpty && field instanceof SignatureField && !field.isSigned()) {
-        signatureField = field;
-        break;
+        if (!requested || this.matchesWidgetPlacements(field, requested)) {
+          signatureField = field;
+          break;
+        }
       }
     }
 
@@ -420,6 +426,11 @@ export class PDFSignature {
     }
 
     const placements = this.resolveAppearancePlacements(appearance.placements);
+
+    if (this.matchesWidgetPlacements(field, placements)) {
+      await this.updateExistingWidgetAppearances(field, generator);
+      return;
+    }
 
     this.replaceWidgets(field);
 
@@ -475,6 +486,23 @@ export class PDFSignature {
       kids.push(widgetRef);
       this.addAnnotationToPage(page.dict, widgetRef);
     }
+  }
+
+  private matchesWidgetPlacements(
+    field: SignatureField,
+    placements: ReturnType<PDFSignature["resolveAppearancePlacements"]>,
+  ): boolean {
+    const widgets = field.getWidgets();
+    if (widgets.length !== placements.length) return false;
+    return widgets.every((widget, index) => {
+      const { pageIndex, rect } = placements[index];
+      const [left, bottom, right, top] = widget.rect;
+      // Allow for rounding when the UI converts from top-left coordinates.
+      const close = (a: number, b: number) => Math.abs(a - b) < 0.001;
+      return this.findWidgetPageIndex(widget.ref, widget.dict) === pageIndex &&
+        close(left, rect.x) && close(bottom, rect.y) &&
+        close(right, rect.x + rect.width) && close(top, rect.y + rect.height);
+    });
   }
 
   /** Preserve existing positions while replacing each widget's normal appearance. */

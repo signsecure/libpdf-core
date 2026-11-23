@@ -334,18 +334,20 @@ describe("PDF", () => {
       expect(text).toContain("/Prev ");
     });
 
-    it("save falls back to full when incremental not possible", async () => {
-      const bytes = await loadFixture("basic", "rot0.pdf");
-      const pdf = await PDF.load(bytes);
-
-      // Manually set recovered flag (access private field)
-      Object.assign(pdf, { _recoveredViaBruteForce: true });
-
-      // Should not throw, just add warning
+    it("appends a usable cross-reference index after recovery", async () => {
+      const original = await loadFixture("basic", "rot0.pdf");
+      const damaged = Buffer.from(
+        Buffer.from(original).toString("latin1").replace(/startxref\s+\d+\s+%%EOF\s*$/, "startxref\n0\n%%EOF\n"),
+        "latin1",
+      );
+      const pdf = await PDF.load(damaged);
+      expect(pdf.recoveredViaBruteForce).toBe(true);
+      pdf.getCatalog()?.set("Modified", PdfNumber.of(1));
       const saved = await pdf.save({ incremental: true });
-
-      expect(saved.length).toBeGreaterThan(0);
-      expect(pdf.warnings.some(w => w.includes("not possible"))).toBe(true);
+      expect(Buffer.compare(saved.subarray(0, damaged.length), damaged)).toBe(0);
+      const reopened = await PDF.load(saved, { lenient: false });
+      expect(reopened.recoveredViaBruteForce).toBe(false);
+      expect(reopened.getCatalog()?.getNumber("Modified")?.value).toBe(1);
     });
 
     it("incremental save preserves document /ID for signatures", async () => {

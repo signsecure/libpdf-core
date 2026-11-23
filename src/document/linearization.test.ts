@@ -119,7 +119,7 @@ describe("checkIncrementalSaveBlocker", () => {
     expect(blocker).toBe("newly-created");
   });
 
-  it("returns 'linearized' for linearized PDFs", () => {
+  it("allows incremental updates for linearized PDFs", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
       isLinearized: true,
@@ -129,10 +129,10 @@ describe("checkIncrementalSaveBlocker", () => {
       encryptionRemoved: false,
     });
 
-    expect(blocker).toBe("linearized");
+    expect(blocker).toBeNull();
   });
 
-  it("returns 'brute-force-recovery' for recovered PDFs", () => {
+  it("allows incremental updates for recovered PDFs", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
       isLinearized: false,
@@ -142,7 +142,7 @@ describe("checkIncrementalSaveBlocker", () => {
       encryptionRemoved: false,
     });
 
-    expect(blocker).toBe("brute-force-recovery");
+    expect(blocker).toBeNull();
   });
 
   it("returns 'encryption-added' when encryption was added", () => {

@@ -33,14 +33,6 @@ export function checkIncrementalSaveBlocker(context: {
     return "newly-created";
   }
 
-  if (context.isLinearized) {
-    return "linearized";
-  }
-
-  if (context.recoveredViaBruteForce) {
-    return "brute-force-recovery";
-  }
-
   if (context.encryptionAdded) {
     return "encryption-added";
   }

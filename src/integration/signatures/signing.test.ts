@@ -164,6 +164,29 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       expect(appearance?.getArray("BBox")?.length).toBe(4);
     });
 
+    it("fills existing widgets across successive legacy signatures", async () => {
+      let bytes: Uint8Array = await loadFixture("forms", "two-blank-signatures.pdf");
+      const signer = await loadTestSigner();
+      const original = await PDF.load(bytes);
+      const refs = original.getForm()!.getSignatureFields().map(field => field.getWidgets()[0].ref);
+      for (const [x, signed] of [[200, [false, true]], [30, [true, true]]] as const) {
+        const pdf = await PDF.load(bytes);
+        const result = await pdf.sign({
+          signer,
+          appearance: {
+            placements: [{ pageIndex: 0, rect: { x, y: 100, width: 100, height: 40 } }],
+            legacyLayers: true,
+          },
+        });
+        expect(Buffer.compare(result.bytes.subarray(0, bytes.length), bytes)).toBe(0);
+        const reopened = await PDF.load(result.bytes, { lenient: false });
+        const fields = reopened.getForm()!.getSignatureFields();
+        expect(fields.map(field => field.isSigned())).toEqual(signed);
+        expect(fields.map(field => field.getWidgets()[0].ref)).toEqual(refs);
+        bytes = result.bytes;
+      }
+    });
+
     it("writes a reloadable OpenPDF-compatible n0-n4 appearance stack", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);

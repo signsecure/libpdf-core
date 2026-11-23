@@ -94,6 +94,8 @@ export interface IncrementalWriteOptions extends WriteOptions {
 
   /** Offset of the original xref */
   originalXRefOffset: number;
+  /** Append a complete index when recovery found no usable xref chain. */
+  rebuildXRef?: boolean;
 }
 
 /**
@@ -701,8 +703,24 @@ export function writeIncremental(
     });
   }
 
-  // Write xref section with /Prev pointer
-  if (options.useXRefStream) {
+  let needsXRefStream = options.useXRefStream;
+  if (options.rebuildXRef) {
+    entries.push({ objectNumber: 0, generation: 65535, type: "free", offset: 0 });
+    for (const [objectNumber, entry] of registry.xref ?? []) {
+      if (objectNumber === 0 || offsets.has(objectNumber)) continue;
+      if (entry.type === "compressed") {
+        needsXRefStream = true;
+        entries.push({ objectNumber, generation: 0, type: "compressed", offset: entry.streamObjNum, index: entry.indexInStream });
+      } else if (entry.type === "uncompressed") {
+        entries.push({ objectNumber, generation: entry.generation, type: "inuse", offset: entry.offset });
+      } else {
+        entries.push({ objectNumber, generation: entry.generation, type: "free", offset: entry.nextFree });
+      }
+    }
+  }
+
+  const prev = options.rebuildXRef ? undefined : options.originalXRefOffset;
+  if (needsXRefStream) {
     const xrefObjNum = registry.nextObjectNumber;
 
     // Add entry for the xref stream itself
@@ -720,7 +738,7 @@ export function writeIncremental(
       entries,
       size,
       xrefOffset,
-      prev: options.originalXRefOffset,
+      prev,
       root: options.root,
       info: options.info,
       encrypt: options.encrypt,
@@ -735,7 +753,7 @@ export function writeIncremental(
       entries,
       size,
       xrefOffset,
-      prev: options.originalXRefOffset,
+      prev,
       root: options.root,
       info: options.info,
       encrypt: options.encrypt,

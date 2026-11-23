@@ -3311,6 +3311,7 @@ export class PDF {
       const result = writeIncremental(this.ctx.registry, {
         originalBytes: this.originalBytes,
         originalXRefOffset: this.originalXRefOffset,
+        rebuildXRef: this.recoveredViaBruteForce,
         root,
         info: infoRef ?? undefined,
         encrypt: encryptRef,
