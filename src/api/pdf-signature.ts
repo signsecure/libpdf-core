@@ -444,8 +444,10 @@ export class PDFSignature {
     }
 
     const fieldDict = field.getDict();
-    const kids = new PdfArray();
-    fieldDict.set("Kids", kids);
+    const kids = placements.length > 1 ? new PdfArray() : undefined;
+    if (kids) {
+      fieldDict.set("Kids", kids);
+    }
 
     for (const placement of placements) {
       const page = this.pdf.getPage(placement.pageIndex);
@@ -458,19 +460,19 @@ export class PDFSignature {
       }
 
       const { x, y, width, height } = placement.rect;
-      const widgetDict = PdfDict.of({
-        Type: PdfName.of("Annot"),
-        Subtype: PdfName.of("Widget"),
-        Rect: new PdfArray([
+      // A single placement shares its field reference with the page annotation.
+      // Foxit recognizes this as a signature addition in later revisions.
+      const widgetDict = kids ? new PdfDict() : fieldDict;
+      widgetDict.set("Type", PdfName.of("Annot"));
+      widgetDict.set("Subtype", PdfName.of("Widget"));
+      widgetDict.set("Rect", new PdfArray([
           PdfNumber.of(x),
           PdfNumber.of(y),
           PdfNumber.of(x + width),
           PdfNumber.of(y + height),
-        ]),
-        P: page.ref,
-        Parent: fieldRef,
-        F: PdfNumber.of(132),
-      });
+      ]));
+      widgetDict.set("P", page.ref);
+      widgetDict.set("F", PdfNumber.of(132));
       const stream = await generator.generate({
         pageIndex: placement.pageIndex,
         width,
@@ -481,10 +483,14 @@ export class PDFSignature {
 
       widgetDict.set("AP", PdfDict.of({ N: streamRef }));
 
-      const widgetRef = this.pdf.context.registry.register(widgetDict);
-
-      kids.push(widgetRef);
-      this.addAnnotationToPage(page.dict, widgetRef);
+      if (kids) {
+        widgetDict.set("Parent", fieldRef);
+        const widgetRef = this.pdf.context.registry.register(widgetDict);
+        kids.push(widgetRef);
+        this.addAnnotationToPage(page.dict, widgetRef);
+      } else {
+        this.addAnnotationToPage(page.dict, fieldRef);
+      }
     }
   }
 

@@ -155,6 +155,8 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       const widgets = field?.getWidgets() ?? [];
 
       expect(widgets).toHaveLength(1);
+      expect(widgets[0].ref).toEqual(field?.getRef());
+      expect(field?.getDict().has("Kids")).toBe(false);
       expect(widgets[0].rect).toEqual([72, 72, 312, 152]);
       expect(widgets[0].pageRef?.objectNumber).toBe(signedPdf.getPage(0)?.ref.objectNumber);
 
