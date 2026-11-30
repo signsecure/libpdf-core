@@ -1,8 +1,8 @@
 # Benchmark Report
 
-> Generated on 2026-11-23 at 17:44:23 UTC
+> Generated on 2026-11-30 at 18:47:22 UTC
 >
-> System: linux | AMD EPYC 9V74 80-Core Processor (4 cores) | 16GB RAM | Bun 1.4.5
+> System: linux | AMD EPYC 7763 64-Core Processor (4 cores) | 16GB RAM | Bun 1.4.5
 >
 > Libraries: @signsecure/libpdf-core 0.5.3-signsecure.1 (this repo), pdf-lib 1.17.1, @cantoo/pdf-lib 2.9.1
 
@@ -24,143 +24,143 @@
 
 | Benchmark       | ops/sec |     Mean |      p99 |    RME | Samples |
 | :-------------- | ------: | -------: | -------: | -----: | ------: |
-| libpdf          |    66.3 |  15.09ms |  21.82ms | ±5.29% |      34 |
-| @cantoo/pdf-lib |     5.2 | 192.87ms | 197.17ms | ±1.07% |      10 |
-| pdf-lib         |     5.0 | 198.74ms | 205.76ms | ±1.54% |      10 |
+| libpdf          |    52.8 |  18.94ms |  28.63ms | ±6.26% |      27 |
+| @cantoo/pdf-lib |     4.6 | 215.22ms | 229.51ms | ±2.37% |      10 |
+| pdf-lib         |     4.6 | 216.27ms | 220.78ms | ±0.74% |      10 |
 
-- **libpdf** is 12.79x faster than @cantoo/pdf-lib
-- **libpdf** is 13.17x faster than pdf-lib
+- **libpdf** is 11.36x faster than @cantoo/pdf-lib
+- **libpdf** is 11.42x faster than pdf-lib
 
 ### Create blank PDF
 
 | Benchmark       | ops/sec |  Mean |    p99 |    RME | Samples |
 | :-------------- | ------: | ----: | -----: | -----: | ------: |
-| libpdf          |   18.4K |  54us |  198us | ±6.66% |   9,211 |
-| pdf-lib         |    3.4K | 296us | 1.69ms | ±5.73% |   1,691 |
-| @cantoo/pdf-lib |    3.1K | 322us | 1.65ms | ±5.85% |   1,552 |
+| libpdf          |   13.0K |  77us |  263us | ±4.88% |   6,496 |
+| pdf-lib         |    2.5K | 399us | 1.95ms | ±5.86% |   1,254 |
+| @cantoo/pdf-lib |    2.3K | 438us | 1.84ms | ±5.60% |   1,141 |
 
-- **libpdf** is 5.45x faster than pdf-lib
-- **libpdf** is 5.94x faster than @cantoo/pdf-lib
+- **libpdf** is 5.19x faster than pdf-lib
+- **libpdf** is 5.69x faster than @cantoo/pdf-lib
 
 ### Add 10 pages
 
 | Benchmark       | ops/sec |  Mean |    p99 |    RME | Samples |
 | :-------------- | ------: | ----: | -----: | -----: | ------: |
-| libpdf          |   12.5K |  80us |  146us | ±0.94% |   6,234 |
-| @cantoo/pdf-lib |    2.4K | 409us | 1.82ms | ±5.32% |   1,222 |
-| pdf-lib         |    2.4K | 410us | 1.82ms | ±5.83% |   1,222 |
+| libpdf          |    8.4K | 119us |  248us | ±0.96% |   4,186 |
+| @cantoo/pdf-lib |    1.8K | 571us | 2.21ms | ±5.25% |     877 |
+| pdf-lib         |    1.7K | 572us | 2.46ms | ±6.37% |     874 |
 
-- **libpdf** is 5.10x faster than @cantoo/pdf-lib
-- **libpdf** is 5.10x faster than pdf-lib
+- **libpdf** is 4.78x faster than @cantoo/pdf-lib
+- **libpdf** is 4.79x faster than pdf-lib
 
 ### Draw 50 rectangles
 
-| Benchmark       | ops/sec |   Mean |    p99 |    RME | Samples |
-| :-------------- | ------: | -----: | -----: | -----: | ------: |
-| libpdf          |    4.0K |  249us |  503us | ±0.90% |   2,005 |
-| pdf-lib         |   950.9 | 1.05ms | 5.54ms | ±6.10% |     476 |
-| @cantoo/pdf-lib |   885.9 | 1.13ms | 7.94ms | ±8.31% |     443 |
+| Benchmark       | ops/sec |   Mean |     p99 |    RME | Samples |
+| :-------------- | ------: | -----: | ------: | -----: | ------: |
+| libpdf          |    2.9K |  345us |   689us | ±1.01% |   1,450 |
+| pdf-lib         |   681.0 | 1.47ms |  5.88ms | ±6.53% |     341 |
+| @cantoo/pdf-lib |   608.5 | 1.64ms | 11.12ms | ±9.62% |     305 |
 
-- **libpdf** is 4.22x faster than pdf-lib
-- **libpdf** is 4.53x faster than @cantoo/pdf-lib
+- **libpdf** is 4.26x faster than pdf-lib
+- **libpdf** is 4.76x faster than @cantoo/pdf-lib
 
 ### Load and save PDF
 
 | Benchmark       | ops/sec |     Mean |      p99 |    RME | Samples |
 | :-------------- | ------: | -------: | -------: | -----: | ------: |
-| libpdf          |    70.5 |  14.17ms |  24.83ms | ±5.13% |      36 |
-| pdf-lib         |     3.6 | 279.99ms | 293.48ms | ±2.70% |      10 |
-| @cantoo/pdf-lib |     1.9 | 526.26ms | 532.13ms | ±0.51% |      10 |
+| libpdf          |    55.5 |  18.02ms |  20.58ms | ±3.06% |      28 |
+| pdf-lib         |     3.1 | 324.15ms | 360.55ms | ±3.63% |      10 |
+| @cantoo/pdf-lib |     1.6 | 634.03ms | 669.82ms | ±1.79% |      10 |
 
-- **libpdf** is 19.75x faster than pdf-lib
-- **libpdf** is 37.13x faster than @cantoo/pdf-lib
+- **libpdf** is 17.98x faster than pdf-lib
+- **libpdf** is 35.18x faster than @cantoo/pdf-lib
 
 ### Load, modify, and save PDF
 
 | Benchmark       | ops/sec |     Mean |      p99 |    RME | Samples |
 | :-------------- | ------: | -------: | -------: | -----: | ------: |
-| libpdf          |     3.8 | 261.46ms | 267.33ms | ±1.30% |      10 |
-| pdf-lib         |     3.6 | 279.76ms | 296.00ms | ±2.93% |      10 |
-| @cantoo/pdf-lib |     1.9 | 520.73ms | 540.40ms | ±1.59% |      10 |
+| pdf-lib         |     3.1 | 320.36ms | 344.96ms | ±2.76% |      10 |
+| libpdf          |     3.1 | 326.99ms | 339.43ms | ±1.52% |      10 |
+| @cantoo/pdf-lib |     1.6 | 633.60ms | 651.72ms | ±1.45% |      10 |
 
-- **libpdf** is 1.07x faster than pdf-lib
-- **libpdf** is 1.99x faster than @cantoo/pdf-lib
+- **pdf-lib** is 1.02x faster than libpdf
+- **pdf-lib** is 1.98x faster than @cantoo/pdf-lib
 
 ### Extract single page from 100-page PDF
 
 | Benchmark       | ops/sec |   Mean |     p99 |    RME | Samples |
 | :-------------- | ------: | -----: | ------: | -----: | ------: |
-| libpdf          |   383.1 | 2.61ms |  3.24ms | ±0.79% |     192 |
-| pdf-lib         |   130.6 | 7.66ms | 12.94ms | ±3.41% |      66 |
-| @cantoo/pdf-lib |   123.3 | 8.11ms | 14.06ms | ±4.52% |      62 |
+| libpdf          |   270.1 | 3.70ms |  5.37ms | ±1.42% |     136 |
+| pdf-lib         |   113.2 | 8.83ms | 12.57ms | ±3.36% |      57 |
+| @cantoo/pdf-lib |   108.6 | 9.21ms | 14.44ms | ±4.00% |      55 |
 
-- **libpdf** is 2.93x faster than pdf-lib
-- **libpdf** is 3.11x faster than @cantoo/pdf-lib
+- **libpdf** is 2.39x faster than pdf-lib
+- **libpdf** is 2.49x faster than @cantoo/pdf-lib
 
 ### Split 100-page PDF into single-page PDFs
 
-| Benchmark       | ops/sec |    Mean |     p99 |     RME | Samples |
-| :-------------- | ------: | ------: | ------: | ------: | ------: |
-| libpdf          |    36.8 | 27.20ms | 30.54ms |  ±1.88% |      19 |
-| pdf-lib         |    15.4 | 64.82ms | 85.97ms | ±17.50% |       8 |
-| @cantoo/pdf-lib |    15.0 | 66.87ms | 84.02ms | ±14.86% |       8 |
+| Benchmark       | ops/sec |    Mean |      p99 |     RME | Samples |
+| :-------------- | ------: | ------: | -------: | ------: | ------: |
+| libpdf          |    26.9 | 37.11ms |  39.37ms |  ±1.45% |      14 |
+| pdf-lib         |    12.5 | 80.31ms |  95.70ms | ±13.94% |       7 |
+| @cantoo/pdf-lib |    11.5 | 87.21ms | 101.56ms | ±14.93% |       6 |
 
-- **libpdf** is 2.38x faster than pdf-lib
-- **libpdf** is 2.46x faster than @cantoo/pdf-lib
+- **libpdf** is 2.16x faster than pdf-lib
+- **libpdf** is 2.35x faster than @cantoo/pdf-lib
 
 ### Split 2000-page PDF into single-page PDFs (0.9MB)
 
 | Benchmark       | ops/sec |     Mean |      p99 |    RME | Samples |
 | :-------------- | ------: | -------: | -------: | -----: | ------: |
-| libpdf          |     1.9 | 522.98ms | 522.98ms | ±0.00% |       1 |
-| pdf-lib         |   0.856 |    1.17s |    1.17s | ±0.00% |       1 |
-| @cantoo/pdf-lib |   0.718 |    1.39s |    1.39s | ±0.00% |       1 |
+| libpdf          |     1.3 | 758.85ms | 758.85ms | ±0.00% |       1 |
+| pdf-lib         |   0.674 |    1.48s |    1.48s | ±0.00% |       1 |
+| @cantoo/pdf-lib |   0.616 |    1.62s |    1.62s | ±0.00% |       1 |
 
-- **libpdf** is 2.23x faster than pdf-lib
-- **libpdf** is 2.66x faster than @cantoo/pdf-lib
+- **libpdf** is 1.95x faster than pdf-lib
+- **libpdf** is 2.14x faster than @cantoo/pdf-lib
 
 ### Copy 10 pages between documents
 
 | Benchmark       | ops/sec |    Mean |     p99 |    RME | Samples |
 | :-------------- | ------: | ------: | ------: | -----: | ------: |
-| libpdf          |   254.7 |  3.93ms |  6.85ms | ±4.84% |     128 |
-| pdf-lib         |    96.4 | 10.37ms | 14.95ms | ±3.44% |      49 |
-| @cantoo/pdf-lib |    84.9 | 11.78ms | 17.27ms | ±3.71% |      43 |
+| libpdf          |   215.7 |  4.64ms |  5.25ms | ±0.72% |     108 |
+| pdf-lib         |    87.3 | 11.45ms | 16.87ms | ±3.26% |      44 |
+| @cantoo/pdf-lib |    77.1 | 12.96ms | 18.28ms | ±3.28% |      39 |
 
-- **libpdf** is 2.64x faster than pdf-lib
-- **libpdf** is 3.00x faster than @cantoo/pdf-lib
+- **libpdf** is 2.47x faster than pdf-lib
+- **libpdf** is 2.80x faster than @cantoo/pdf-lib
 
 ### Merge 2 x 100-page PDFs
 
 | Benchmark       | ops/sec |    Mean |     p99 |    RME | Samples |
 | :-------------- | ------: | ------: | ------: | -----: | ------: |
-| libpdf          |    88.9 | 11.25ms | 16.23ms | ±2.55% |      45 |
-| pdf-lib         |    20.6 | 48.62ms | 51.58ms | ±2.57% |      11 |
-| @cantoo/pdf-lib |    17.0 | 58.79ms | 64.09ms | ±3.81% |       9 |
+| libpdf          |    64.0 | 15.64ms | 16.79ms | ±0.91% |      33 |
+| pdf-lib         |    19.1 | 52.27ms | 55.57ms | ±1.76% |      10 |
+| @cantoo/pdf-lib |    16.0 | 62.57ms | 67.19ms | ±3.41% |       8 |
 
-- **libpdf** is 4.32x faster than pdf-lib
-- **libpdf** is 5.23x faster than @cantoo/pdf-lib
+- **libpdf** is 3.34x faster than pdf-lib
+- **libpdf** is 4.00x faster than @cantoo/pdf-lib
 
 ### Fill FINTRAC form fields
 
 | Benchmark       | ops/sec |    Mean |     p99 |     RME | Samples |
 | :-------------- | ------: | ------: | ------: | ------: | ------: |
-| libpdf          |    62.5 | 15.99ms | 31.20ms | ±12.62% |      32 |
-| pdf-lib         |    43.9 | 22.77ms | 32.23ms |  ±5.72% |      22 |
-| @cantoo/pdf-lib |    42.9 | 23.29ms | 28.77ms |  ±4.48% |      22 |
+| libpdf          |    48.9 | 20.46ms | 37.12ms | ±10.72% |      25 |
+| pdf-lib         |    36.6 | 27.31ms | 36.02ms |  ±6.28% |      19 |
+| @cantoo/pdf-lib |    35.3 | 28.33ms | 39.64ms |  ±6.82% |      18 |
 
-- **libpdf** is 1.42x faster than pdf-lib
-- **libpdf** is 1.46x faster than @cantoo/pdf-lib
+- **libpdf** is 1.33x faster than pdf-lib
+- **libpdf** is 1.38x faster than @cantoo/pdf-lib
 
 ### Fill and flatten FINTRAC form
 
 | Benchmark       | ops/sec |    Mean |     p99 |    RME | Samples |
 | :-------------- | ------: | ------: | ------: | -----: | ------: |
-| libpdf          |    89.2 | 11.21ms | 13.75ms | ±2.39% |      45 |
+| libpdf          |    64.9 | 15.41ms | 18.68ms | ±2.58% |      33 |
 | pdf-lib         |  FAILED |       - |       - |      - |       0 |
-| @cantoo/pdf-lib |    39.1 | 25.58ms | 34.46ms | ±4.91% |      20 |
+| @cantoo/pdf-lib |    33.0 | 30.34ms | 40.94ms | ±8.55% |      17 |
 
-- **libpdf** is 2.28x faster than @cantoo/pdf-lib
+- **libpdf** is 1.97x faster than @cantoo/pdf-lib
 
 ## Copying
 
@@ -168,19 +168,19 @@
 
 | Benchmark                       | ops/sec |   Mean |    p99 |    RME | Samples |
 | :------------------------------ | ------: | -----: | -----: | -----: | ------: |
-| copy 1 page                     |    1.4K |  715us | 1.31ms | ±1.53% |     700 |
-| copy 10 pages from 100-page PDF |   293.1 | 3.41ms | 5.88ms | ±2.46% |     147 |
-| copy all 100 pages              |   170.7 | 5.86ms | 8.49ms | ±1.69% |      86 |
+| copy 1 page                     |   936.9 | 1.07ms | 2.05ms | ±2.39% |     470 |
+| copy 10 pages from 100-page PDF |   218.2 | 4.58ms | 6.94ms | ±2.27% |     110 |
+| copy all 100 pages              |   131.8 | 7.59ms | 8.71ms | ±0.77% |      66 |
 
-- **copy 1 page** is 4.77x faster than copy 10 pages from 100-page PDF
-- **copy 1 page** is 8.19x faster than copy all 100 pages
+- **copy 1 page** is 4.29x faster than copy 10 pages from 100-page PDF
+- **copy 1 page** is 7.11x faster than copy all 100 pages
 
 ### Duplicate pages within same document
 
 | Benchmark                                 | ops/sec |  Mean |    p99 |    RME | Samples |
 | :---------------------------------------- | ------: | ----: | -----: | -----: | ------: |
-| duplicate all pages (double the document) |    1.4K | 714us | 1.06ms | ±0.75% |     700 |
-| duplicate page 0                          |    1.4K | 723us | 1.31ms | ±0.95% |     692 |
+| duplicate all pages (double the document) |    1.0K | 980us | 1.45ms | ±0.80% |     511 |
+| duplicate page 0                          |    1.0K | 990us | 1.48ms | ±0.88% |     506 |
 
 - **duplicate all pages (double the document)** is 1.01x faster than duplicate page 0
 
@@ -188,68 +188,68 @@
 
 | Benchmark               | ops/sec |    Mean |     p99 |    RME | Samples |
 | :---------------------- | ------: | ------: | ------: | -----: | ------: |
-| merge 2 small PDFs      |   883.9 |  1.13ms |  1.76ms | ±0.92% |     442 |
-| merge 10 small PDFs     |   177.0 |  5.65ms |  6.16ms | ±0.72% |      89 |
-| merge 2 x 100-page PDFs |    93.2 | 10.73ms | 12.12ms | ±1.06% |      47 |
+| merge 2 small PDFs      |   671.0 |  1.49ms |  1.89ms | ±0.56% |     336 |
+| merge 10 small PDFs     |   128.8 |  7.77ms | 10.38ms | ±1.29% |      65 |
+| merge 2 x 100-page PDFs |    70.7 | 14.14ms | 14.72ms | ±0.62% |      36 |
 
-- **merge 2 small PDFs** is 4.99x faster than merge 10 small PDFs
+- **merge 2 small PDFs** is 5.21x faster than merge 10 small PDFs
 - **merge 2 small PDFs** is 9.49x faster than merge 2 x 100-page PDFs
 
 ## Drawing
 
 | Benchmark                           | ops/sec |   Mean |    p99 |    RME | Samples |
 | :---------------------------------- | ------: | -----: | -----: | -----: | ------: |
-| draw 100 lines                      |    2.5K |  405us |  811us | ±1.08% |   1,235 |
-| draw 100 rectangles                 |    2.3K |  439us |  837us | ±1.11% |   1,140 |
-| draw 100 circles                    |    1.6K |  637us | 1.30ms | ±1.54% |     787 |
-| create 10 pages with mixed content  |   949.6 | 1.05ms | 1.79ms | ±1.11% |     475 |
-| draw 100 text lines (standard font) |   795.0 | 1.26ms | 2.20ms | ±1.45% |     398 |
+| draw 100 lines                      |    1.9K |  526us |  964us | ±1.02% |     951 |
+| draw 100 rectangles                 |    1.7K |  601us | 1.20ms | ±1.67% |     832 |
+| draw 100 circles                    |    1.2K |  843us | 1.77ms | ±1.69% |     594 |
+| create 10 pages with mixed content  |   736.9 | 1.36ms | 2.19ms | ±1.21% |     369 |
+| draw 100 text lines (standard font) |   652.4 | 1.53ms | 2.57ms | ±1.56% |     327 |
 
-- **draw 100 lines** is 1.08x faster than draw 100 rectangles
-- **draw 100 lines** is 1.57x faster than draw 100 circles
-- **draw 100 lines** is 2.60x faster than create 10 pages with mixed content
-- **draw 100 lines** is 3.11x faster than draw 100 text lines (standard font)
+- **draw 100 lines** is 1.14x faster than draw 100 rectangles
+- **draw 100 lines** is 1.60x faster than draw 100 circles
+- **draw 100 lines** is 2.58x faster than create 10 pages with mixed content
+- **draw 100 lines** is 2.91x faster than draw 100 text lines (standard font)
 
 ## Forms
 
-| Benchmark         | ops/sec |   Mean |     p99 |    RME | Samples |
-| :---------------- | ------: | -----: | ------: | -----: | ------: |
-| read field values |   497.4 | 2.01ms |  3.50ms | ±2.02% |     249 |
-| get form fields   |   472.7 | 2.12ms |  3.39ms | ±2.12% |     237 |
-| flatten form      |   175.4 | 5.70ms | 11.73ms | ±2.59% |      88 |
-| fill text fields  |   121.9 | 8.20ms | 10.89ms | ±2.71% |      61 |
+| Benchmark         | ops/sec |    Mean |     p99 |    RME | Samples |
+| :---------------- | ------: | ------: | ------: | -----: | ------: |
+| read field values |   370.3 |  2.70ms |  3.83ms | ±1.28% |     186 |
+| get form fields   |   330.6 |  3.02ms |  5.29ms | ±3.25% |     166 |
+| flatten form      |   122.5 |  8.17ms | 18.70ms | ±5.06% |      62 |
+| fill text fields  |    88.4 | 11.31ms | 15.22ms | ±2.97% |      45 |
 
-- **read field values** is 1.05x faster than get form fields
-- **read field values** is 2.84x faster than flatten form
-- **read field values** is 4.08x faster than fill text fields
+- **read field values** is 1.12x faster than get form fields
+- **read field values** is 3.02x faster than flatten form
+- **read field values** is 4.19x faster than fill text fields
 
 ## Loading
 
 | Benchmark              | ops/sec |    Mean |     p99 |    RME | Samples |
 | :--------------------- | ------: | ------: | ------: | -----: | ------: |
-| load small PDF (888B)  |   24.7K |    41us |    79us | ±0.78% |  12,345 |
-| load medium PDF (19KB) |   15.8K |    63us |    91us | ±0.38% |   7,899 |
-| load form PDF (116KB)  |   995.4 |  1.00ms |  1.75ms | ±2.82% |     498 |
-| load heavy PDF (2.0MB) |    63.8 | 15.68ms | 18.79ms | ±4.01% |      32 |
+| load small PDF (888B)  |   16.9K |    59us |   131us | ±0.95% |   8,430 |
+| load medium PDF (19KB) |   11.4K |    88us |   167us | ±0.45% |   5,695 |
+| load form PDF (116KB)  |   780.4 |  1.28ms |  2.49ms | ±3.29% |     391 |
+| load heavy PDF (2.0MB) |    54.5 | 18.34ms | 24.85ms | ±4.69% |      28 |
 
-- **load small PDF (888B)** is 1.56x faster than load medium PDF (19KB)
-- **load small PDF (888B)** is 24.80x faster than load form PDF (116KB)
-- **load small PDF (888B)** is 387.20x faster than load heavy PDF (2.0MB)
+- **load small PDF (888B)** is 1.48x faster than load medium PDF (19KB)
+- **load small PDF (888B)** is 21.60x faster than load form PDF (116KB)
+- **load small PDF (888B)** is 309.21x faster than load heavy PDF (2.0MB)
 
 ## Saving
 
 | Benchmark                          | ops/sec |    Mean |     p99 |    RME | Samples |
 | :--------------------------------- | ------: | ------: | ------: | -----: | ------: |
-| save unmodified (19KB)             |   14.3K |    70us |   143us | ±0.88% |   7,170 |
-| incremental save (19KB)            |   10.0K |   100us |   213us | ±1.32% |   4,998 |
-| save with modifications (19KB)     |    1.8K |   553us |  1.03ms | ±1.18% |     904 |
-| save heavy PDF (2.0MB)             |    69.2 | 14.45ms | 19.82ms | ±2.81% |      35 |
-| incremental save heavy PDF (2.0MB) |    66.7 | 14.99ms | 18.18ms | ±2.01% |      34 |
+| save unmodified (19KB)             |    9.0K |   111us |   262us | ±1.22% |   4,492 |
+| incremental save (19KB)            |    6.4K |   157us |   316us | ±3.22% |   3,190 |
+| save with modifications (19KB)     |    1.2K |   858us |  1.56ms | ±1.58% |     583 |
+| save heavy PDF (2.0MB)             |    53.4 | 18.74ms | 28.45ms | ±4.36% |      27 |
+| incremental save heavy PDF (2.0MB) |    47.1 | 21.24ms | 25.75ms | ±4.76% |      24 |
 
-- **save unmodified (19KB)** is 1.43x faster than incremental save (19KB)
-- **save unmodified (19KB)** is 7.94x faster than save with modifications (19KB)
-- **save unmodified (19KB)** is 207.27x faster than save heavy PDF (2.0MB)
-- **save unmodified (19KB)** is 214.91x faster than incremental save heavy PDF (2.0MB)
+- **save unmodified (19KB)** is 1.41x faster than incremental save (19KB)
+- **save unmodified (19KB)** is 7.71x faster than save with modifications (19KB)
+- **save unmodified (19KB)** is 168.36x faster than save heavy PDF (2.0MB)
+- **save unmodified (19KB)** is 190.80x faster than incremental save heavy PDF (2.0MB)
 
 ## Splitting
 
@@ -257,32 +257,32 @@
 
 | Benchmark                                | ops/sec |    Mean |     p99 |    RME | Samples |
 | :--------------------------------------- | ------: | ------: | ------: | -----: | ------: |
-| extractPages (1 page from small PDF)     |    1.4K |   717us |  1.35ms | ±1.74% |     698 |
-| extractPages (1 page from 100-page PDF)  |   402.2 |  2.49ms |  4.48ms | ±1.66% |     202 |
-| extractPages (1 page from 2000-page PDF) |    25.7 | 38.97ms | 40.38ms | ±1.07% |      13 |
+| extractPages (1 page from small PDF)     |   959.1 |  1.04ms |  2.23ms | ±2.26% |     480 |
+| extractPages (1 page from 100-page PDF)  |   283.1 |  3.53ms |  4.08ms | ±0.83% |     142 |
+| extractPages (1 page from 2000-page PDF) |    18.3 | 54.65ms | 55.97ms | ±1.19% |      10 |
 
-- **extractPages (1 page from small PDF)** is 3.47x faster than extractPages (1 page from 100-page PDF)
-- **extractPages (1 page from small PDF)** is 54.34x faster than extractPages (1 page from 2000-page PDF)
+- **extractPages (1 page from small PDF)** is 3.39x faster than extractPages (1 page from 100-page PDF)
+- **extractPages (1 page from small PDF)** is 52.42x faster than extractPages (1 page from 2000-page PDF)
 
 ### Split into single-page PDFs
 
-| Benchmark                   | ops/sec |     Mean |      p99 |    RME | Samples |
-| :-------------------------- | ------: | -------: | -------: | -----: | ------: |
-| split 100-page PDF (0.1MB)  |    36.3 |  27.52ms |  35.77ms | ±5.76% |      19 |
-| split 2000-page PDF (0.9MB) |     1.9 | 530.25ms | 530.25ms | ±0.00% |       1 |
+| Benchmark                   | ops/sec |     Mean |      p99 |     RME | Samples |
+| :-------------------------- | ------: | -------: | -------: | ------: | ------: |
+| split 100-page PDF (0.1MB)  |    23.7 |  42.14ms |  73.40ms | ±17.25% |      12 |
+| split 2000-page PDF (0.9MB) |     1.4 | 715.64ms | 715.64ms |  ±0.00% |       1 |
 
-- **split 100-page PDF (0.1MB)** is 19.27x faster than split 2000-page PDF (0.9MB)
+- **split 100-page PDF (0.1MB)** is 16.98x faster than split 2000-page PDF (0.9MB)
 
 ### Batch page extraction
 
 | Benchmark                                              | ops/sec |    Mean |     p99 |    RME | Samples |
 | :----------------------------------------------------- | ------: | ------: | ------: | -----: | ------: |
-| extract first 10 pages from 2000-page PDF              |    25.2 | 39.66ms | 41.51ms | ±1.25% |      13 |
-| extract first 100 pages from 2000-page PDF             |    23.2 | 43.08ms | 44.92ms | ±1.49% |      12 |
-| extract every 10th page from 2000-page PDF (200 pages) |    21.4 | 46.81ms | 51.39ms | ±2.98% |      11 |
+| extract first 10 pages from 2000-page PDF              |    18.1 | 55.38ms | 56.67ms | ±1.25% |      10 |
+| extract first 100 pages from 2000-page PDF             |    16.6 | 60.18ms | 66.40ms | ±3.78% |       9 |
+| extract every 10th page from 2000-page PDF (200 pages) |    15.9 | 62.98ms | 64.38ms | ±1.41% |       8 |
 
 - **extract first 10 pages from 2000-page PDF** is 1.09x faster than extract first 100 pages from 2000-page PDF
-- **extract first 10 pages from 2000-page PDF** is 1.18x faster than extract every 10th page from 2000-page PDF (200 pages)
+- **extract first 10 pages from 2000-page PDF** is 1.14x faster than extract every 10th page from 2000-page PDF (200 pages)
 
 ---
 
