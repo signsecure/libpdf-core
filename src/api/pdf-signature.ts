@@ -891,6 +891,7 @@ export class PDFSignature {
   private async addTimestampInternal(
     options: TimestampOptions,
     gatherer?: LtvDataGatherer,
+    skipKnownData = false,
   ): Promise<TimestampResult> {
     const warnings: SignWarning[] = [];
     const digestAlgorithm = options.digestAlgorithm ?? "SHA-256";
@@ -918,7 +919,14 @@ export class PDFSignature {
         gatherer,
       );
 
-      if (ltvData) {
+      const known =
+        skipKnownData &&
+        ltvData &&
+        (await (
+          await DSSBuilder.fromCatalog(this.pdf.getCatalog(), this.pdf.context.registry)
+        ).includes(ltvData));
+
+      if (ltvData && !known) {
         await this.addDss(ltvData);
       }
     }
@@ -960,11 +968,19 @@ export class PDFSignature {
 
     // A single LtvDataGatherer so its OCSP / CRL cache is shared across
     // every signature we process.
-    const gatherer = new LtvDataGatherer({
-      revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider(),
-    });
+    return this.addValidationDataInternal(this.createGatherer(options));
+  }
 
-    return this.addValidationDataInternal(gatherer);
+  private createGatherer(options: ValidationDataOptions): LtvDataGatherer {
+    const { fetch, timeout, includeCrls } = options;
+
+    return new LtvDataGatherer({
+      revocationProvider:
+        options.revocationProvider ?? new DefaultRevocationProvider({ fetch, timeout }),
+      fetch,
+      timeout,
+      includeCrls,
+    });
   }
 
   /**
@@ -974,6 +990,7 @@ export class PDFSignature {
    */
   private async addValidationDataInternal(
     gatherer: LtvDataGatherer,
+    sampleTimestamp?: Uint8Array,
   ): Promise<ValidationDataResult> {
     const warnings: SignWarning[] = [];
 
@@ -1045,6 +1062,16 @@ export class PDFSignature {
       }
     }
 
+    if (sampleTimestamp) {
+      const ltvData = await gatherer.gather(sampleTimestamp);
+
+      for (const w of ltvData.warnings) {
+        warnings.push({ code: w.code, message: `Archival timestamp: ${w.message}` });
+      }
+
+      await builder.addLtvData(ltvData, { vri: false });
+    }
+
     // If nothing could be gathered, don't write an empty DSS revision.
     if (processed === 0) {
       const bytes = await this.saveAndReload();
@@ -1112,12 +1139,10 @@ export class PDFSignature {
     // One gatherer for both steps so OCSP/CRL responses fetched for the
     // existing signatures (typically including the same TSA chain the
     // archival timestamp will use) are not re-fetched in step 2.
-    const gatherer = new LtvDataGatherer({
-      revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider(),
-    });
+    const gatherer = this.createGatherer(options);
 
     // Step 1: gather LTV for all existing signatures and write one DSS.
-    const validation = await this.addValidationDataInternal(gatherer);
+    const validation = await this.addValidationDataInternal(gatherer, options.sampleTimestamp);
 
     warnings.push(...validation.warnings);
 
@@ -1133,6 +1158,7 @@ export class PDFSignature {
         revocationProvider: options.revocationProvider,
       },
       gatherer,
+      options.sampleTimestamp !== undefined,
     );
 
     warnings.push(...timestamp.warnings);

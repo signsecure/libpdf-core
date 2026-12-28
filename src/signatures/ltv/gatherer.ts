@@ -10,7 +10,7 @@
  */
 
 import { toArrayBuffer } from "#src/helpers/buffer.ts";
-import { buildCertificateChain } from "#src/signatures/aia.ts";
+import { buildCertificateChain, isRootCertificate } from "#src/signatures/aia.ts";
 import { OID_SIGNED_DATA, OID_TIMESTAMP_TOKEN } from "#src/signatures/oids.ts";
 import {
   DefaultRevocationProvider,
@@ -72,8 +72,16 @@ export interface LtvGathererOptions {
   /** Whether to recursively gather LTV for embedded timestamps (default: true) */
   gatherTimestampLtv?: boolean;
 
-  /** Custom fetch implementation for testing */
+  /** Custom fetch implementation for issuer certificates */
   fetch?: typeof globalThis.fetch;
+
+  /** Embed the CRL of a certificate even when there is an OCSP response (default: false) */
+  includeCrls?: boolean;
+}
+
+interface RevocationData {
+  ocsp: Uint8Array | null;
+  crl: Uint8Array | null;
 }
 
 /**
@@ -100,15 +108,17 @@ export class LtvDataGatherer {
   private readonly gatherTimestampLtv: boolean;
   private readonly fetchFn: typeof globalThis.fetch;
 
+  private readonly includeCrls: boolean;
+
   /** Cache for revocation data (keyed by cert hash) */
-  private readonly ocspCache = new Map<string, Uint8Array | null>();
-  private readonly crlCache = new Map<string, Uint8Array | null>();
+  private readonly revocationCache = new Map<string, Promise<RevocationData>>();
 
   constructor(options: LtvGathererOptions = {}) {
     this.revocationProvider = options.revocationProvider ?? new DefaultRevocationProvider();
     this.timeout = options.timeout ?? 10000;
     this.gatherTimestampLtv = options.gatherTimestampLtv ?? true;
     this.fetchFn = options.fetch ?? globalThis.fetch;
+    this.includeCrls = options.includeCrls ?? false;
   }
 
   /**
@@ -228,6 +238,7 @@ export class LtvDataGatherer {
     // Deduplicate all certificates
     const allCerts = await this.deduplicateCertificates([
       ...fullChain,
+      ...embeddedCerts,
       ...timestampCerts,
       ...ocspResponderCerts,
     ]);
@@ -399,18 +410,17 @@ export class LtvDataGatherer {
     tsToken: Uint8Array,
     warnings: LtvWarning[],
   ): Promise<Uint8Array[]> {
-    const { certificates: tsaCerts } = this.parseCms(tsToken);
+    const { signedData, certificates: tsaCerts } = this.parseCms(tsToken);
 
-    if (tsaCerts.length === 0) {
+    const tsaSignerCert = this.extractSignerCertificate(signedData, tsaCerts);
+
+    if (!tsaSignerCert) {
       return [];
     }
 
-    // First cert is usually the TSA signing cert
-    const tsaSignerCert = tsaCerts[0];
-
     try {
       const chain = await buildCertificateChain(tsaSignerCert, {
-        existingChain: tsaCerts.slice(1),
+        existingChain: tsaCerts.filter(c => !this.bytesEqual(c, tsaSignerCert)),
         fetch: this.fetchFn,
         timeout: this.timeout,
       });
@@ -439,87 +449,73 @@ export class LtvDataGatherer {
     warnings: LtvWarning[],
     chainName: string,
   ): Promise<void> {
-    const provider = this.revocationProvider;
+    // The next certificate is the issuer. The root has none.
+    const found = await Promise.all(chain.map((cert, i) => this.getRevocation(cert, chain[i + 1])));
 
-    for (let i = 0; i < chain.length; i++) {
-      const cert = chain[i];
-      const issuer = chain[i + 1]; // Next cert is issuer, undefined for root
-      const certHash = await computeSha1Hex(cert);
+    for (const [i, { ocsp, crl }] of found.entries()) {
+      if (ocsp) {
+        ocspResponses.push(ocsp);
 
-      // Try OCSP first (with caching)
-      if (issuer && provider.getOCSP) {
-        // Check cache
-        if (this.ocspCache.has(certHash)) {
-          const cached = this.ocspCache.get(certHash);
-
-          if (cached) {
-            ocspResponses.push(cached);
-
-            // Extract responder certs from cached response
-            const responderCerts = extractOcspResponderCerts(cached);
-
-            for (const responderCert of responderCerts) {
-              ocspResponderCerts.push(responderCert);
-            }
-
-            continue;
-          }
-        }
-
-        try {
-          const ocsp = await provider.getOCSP(cert, issuer);
-
-          this.ocspCache.set(certHash, ocsp);
-
-          if (ocsp) {
-            ocspResponses.push(ocsp);
-
-            // Extract OCSP responder certificates for LTV validation
-            const responderCerts = extractOcspResponderCerts(ocsp);
-
-            for (const responderCert of responderCerts) {
-              ocspResponderCerts.push(responderCert);
-            }
-
-            continue; // Got OCSP, no need for CRL
-          }
-        } catch {
-          // OCSP failed, try CRL
-          this.ocspCache.set(certHash, null);
-        }
+        // Responder certificates are needed to validate the response itself
+        ocspResponderCerts.push(...extractOcspResponderCerts(ocsp));
       }
 
-      // Fall back to CRL (with caching)
-      if (provider.getCRL) {
-        // Check cache
-        if (this.crlCache.has(certHash)) {
-          const cached = this.crlCache.get(certHash);
+      if (crl) {
+        crls.push(crl);
+      }
 
-          if (cached) {
-            crls.push(cached);
-          }
-
-          continue;
-        }
-
-        try {
-          const crl = await provider.getCRL(cert);
-
-          this.crlCache.set(certHash, crl);
-
-          if (crl) {
-            crls.push(crl);
-          }
-        } catch {
-          this.crlCache.set(certHash, null);
-
-          warnings.push({
-            code: "REVOCATION_UNAVAILABLE",
-            message: `Could not fetch revocation data for ${chainName} certificate ${i + 1} in chain`,
-          });
-        }
+      if (!ocsp && !crl && !isRootCertificate(chain[i])) {
+        warnings.push({
+          code: "REVOCATION_UNAVAILABLE",
+          message: `Could not fetch revocation data for ${chainName} certificate ${i + 1} in chain`,
+        });
       }
     }
+
+    const last = chain[chain.length - 1];
+
+    if (
+      last &&
+      !isRootCertificate(last) &&
+      !warnings.some(w => w.code.endsWith("CHAIN_INCOMPLETE"))
+    ) {
+      warnings.push({
+        code: "CHAIN_INCOMPLETE",
+        message: `The ${chainName} certificate chain does not reach a root certificate`,
+      });
+    }
+  }
+
+  /** Get the OCSP response of a certificate and, without one or when asked, its CRL. */
+  private async getRevocation(cert: Uint8Array, issuer?: Uint8Array): Promise<RevocationData> {
+    const key = await computeSha1Hex(cert);
+    let pending = this.revocationCache.get(key);
+
+    if (!pending) {
+      pending = this.fetchRevocation(cert, issuer);
+      this.revocationCache.set(key, pending);
+    }
+
+    return pending;
+  }
+
+  private async fetchRevocation(cert: Uint8Array, issuer?: Uint8Array): Promise<RevocationData> {
+    const provider = this.revocationProvider;
+    const getOcsp = async () => (issuer && (await provider.getOCSP?.(cert, issuer))) || null;
+    const getCrl = async () => (await provider.getCRL?.(cert)) ?? null;
+
+    if (this.includeCrls) {
+      const [ocsp, crl] = await Promise.all([
+        getOcsp().catch(() => null),
+        getCrl().catch(() => null),
+      ]);
+
+      return { ocsp, crl };
+    }
+
+    const ocsp = await getOcsp().catch(() => null);
+
+    return { ocsp, crl: ocsp ? null : await getCrl().catch(() => null) };
   }
 
   /**

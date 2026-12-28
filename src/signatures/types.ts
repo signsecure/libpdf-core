@@ -527,6 +527,26 @@ export interface ValidationDataOptions {
    * @default new DefaultRevocationProvider()
    */
   revocationProvider?: RevocationProvider;
+
+  /**
+   * Makes every request for certificates, OCSP responses and CRLs (the last
+   * two only without a `revocationProvider`).
+   *
+   * Their addresses come from the certificates in the document, so a server
+   * should pass a function that refuses private addresses.
+   */
+  fetch?: typeof globalThis.fetch;
+
+  /** Timeout for each of those requests in ms. */
+  timeout?: number;
+
+  /**
+   * Embed the CRL of each certificate as well when there is an OCSP response.
+   * Some validators cannot match the responders of some authorities.
+   *
+   * @default false
+   */
+  includeCrls?: boolean;
 }
 
 /**
@@ -572,7 +592,16 @@ export interface ValidationDataResult {
  * });
  * ```
  */
-export type ArchivalDataOptions = Omit<TimestampOptions, "longTermValidation">;
+export type ArchivalDataOptions = Omit<TimestampOptions, "longTermValidation"> &
+  ValidationDataOptions & {
+    /**
+     * A token that the same authority gave before, for any data. Its
+     * validation data is then embedded before the archival timestamp, which
+     * stays the last change to the file and covers all of it. Another update
+     * only follows when the new token turns out to need other data.
+     */
+    sampleTimestamp?: Uint8Array;
+  };
 
 /**
  * Result of `addArchivalData()`.

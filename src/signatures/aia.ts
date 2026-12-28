@@ -64,89 +64,93 @@ export async function buildCertificateChain(
   const timeout = options.timeout ?? 15000;
   const fetchFn = options.fetch ?? globalThis.fetch;
 
-  // Start with existing chain or empty
-  const chain: Uint8Array[] = [...(options.existingChain ?? [])];
-  const seenSerials = new Set<string>();
+  const known: { der: Uint8Array; cert: pkijs.Certificate }[] = [];
 
-  // Add existing certificates to seen set and find the last one
-  let lastCertInChain: pkijs.Certificate | null = null;
-  for (const certDer of chain) {
+  for (const der of options.existingChain ?? []) {
     try {
-      const cert = parseCertificate(certDer);
-
-      seenSerials.add(getSerialKey(cert));
-      lastCertInChain = cert;
+      known.push({ der, cert: parseCertificate(der) });
     } catch (error) {
       console.warn(`Could not parse existing certificate, will ignore it`);
       console.warn(error);
-
-      // Ignore unparseable certificates in existing chain
     }
   }
 
-  // Start with the signing certificate
-  const signingCert = parseCertificate(certificate);
-  seenSerials.add(getSerialKey(signingCert));
+  // Only the certificates on the path are returned, each followed by its
+  // issuer. The existing ones may come in any order, as CMS allows.
+  const chain: Uint8Array[] = [];
+  let currentCert = parseCertificate(certificate);
+  const seenSerials = new Set([getSerialKey(currentCert)]);
 
-  // Determine where to start building the chain:
-  // If we have an existing chain ending with a non-self-signed cert,
-  // start from that cert to continue building up to the root.
-  // Otherwise, start from the signing certificate.
-  let currentCert = signingCert;
-  if (lastCertInChain && !isSelfSigned(lastCertInChain)) {
-    currentCert = lastCertInChain;
-  }
+  while (chain.length < maxChainLength && !isSelfSigned(currentCert)) {
+    const child = currentCert;
+    let issuer = known.find(
+      ({ cert }) => !seenSerials.has(getSerialKey(cert)) && isNamedIssuer(cert, child),
+    );
 
-  // Build chain by following AIA CA Issuers links
-  while (chain.length < maxChainLength) {
-    // Check if current cert is self-signed (root)
-    if (isSelfSigned(currentCert)) {
-      break;
+    if (!issuer) {
+      const caIssuersUrl = getCaIssuersUrl(child);
+
+      if (!caIssuersUrl) {
+        // No AIA - chain is incomplete but we can't do anything more
+        break;
+      }
+
+      let data: Uint8Array;
+
+      try {
+        data = await fetchCertificate(caIssuersUrl, fetchFn, timeout);
+      } catch (error) {
+        throw new CertificateChainError(
+          `Failed to fetch issuer certificate from ${caIssuersUrl}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+
+      const downloaded = parseIssuers(data);
+
+      issuer = downloaded.find(({ cert }) => isNamedIssuer(cert, child)) ?? downloaded[0];
+
+      if (!issuer) {
+        throw new CertificateChainError(`Failed to parse issuer certificate from ${caIssuersUrl}`);
+      }
     }
 
-    // Get CA Issuers URL from AIA
-    const caIssuersUrl = getCaIssuersUrl(currentCert);
-
-    if (!caIssuersUrl) {
-      // No AIA - chain is incomplete but we can't do anything more
-      break;
-    }
-
-    // Fetch the issuer certificate
-    let issuerDer: Uint8Array;
-
-    try {
-      issuerDer = await fetchCertificate(caIssuersUrl, fetchFn, timeout);
-    } catch (error) {
-      throw new CertificateChainError(
-        `Failed to fetch issuer certificate from ${caIssuersUrl}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-
-    // Parse the issuer certificate
-    let issuerCert: pkijs.Certificate;
-    try {
-      issuerCert = parseCertificate(issuerDer);
-    } catch (_error) {
-      throw new CertificateChainError(`Failed to parse issuer certificate from ${caIssuersUrl}`);
-    }
-
-    // Check for circular reference
-    const issuerKey = getSerialKey(issuerCert);
+    const issuerKey = getSerialKey(issuer.cert);
 
     if (seenSerials.has(issuerKey)) {
       // Already have this certificate - break to avoid infinite loop
       break;
     }
 
-    // Add to chain
-    chain.push(issuerDer);
+    chain.push(issuer.der);
     seenSerials.add(issuerKey);
-
-    currentCert = issuerCert;
+    currentCert = issuer.cert;
   }
 
   return chain;
+}
+
+/** Parse a downloaded certificate, or the certificates in a PKCS#7 file (.p7c). */
+function parseIssuers(data: Uint8Array): { der: Uint8Array; cert: pkijs.Certificate }[] {
+  try {
+    return [{ der: data, cert: parseCertificate(data) }];
+  } catch {
+    // Not a single certificate
+  }
+
+  try {
+    const contentInfo = new pkijs.ContentInfo({ schema: fromBER(toArrayBuffer(data)).result });
+    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+
+    return (signedData.certificates ?? [])
+      .filter(cert => cert instanceof pkijs.Certificate)
+      .map(cert => ({ der: new Uint8Array(cert.toSchema().toBER(false)), cert }));
+  } catch {
+    return [];
+  }
+}
+
+function isNamedIssuer(issuer: pkijs.Certificate, cert: pkijs.Certificate): boolean {
+  return sameName(issuer.subject, cert.issuer);
 }
 
 /**
@@ -199,24 +203,22 @@ function getSerialKey(cert: pkijs.Certificate): string {
  * Check if a certificate is self-signed.
  */
 function isSelfSigned(cert: pkijs.Certificate): boolean {
-  // Compare subject and issuer
-  const subject = cert.subject.toSchema().toBER(false);
-  const issuer = cert.issuer.toSchema().toBER(false);
+  return sameName(cert.subject, cert.issuer);
+}
 
-  if (subject.byteLength !== issuer.byteLength) {
-    return false;
-  }
+/** Check if a DER-encoded certificate is self-signed, so nothing can revoke it. */
+export function isRootCertificate(der: Uint8Array): boolean {
+  return isSelfSigned(parseCertificate(der));
+}
 
-  const subjectView = new Uint8Array(subject);
-  const issuerView = new Uint8Array(issuer);
+function sameName(
+  a: pkijs.RelativeDistinguishedNames,
+  b: pkijs.RelativeDistinguishedNames,
+): boolean {
+  const name = (value: pkijs.RelativeDistinguishedNames) =>
+    bytesToHex(new Uint8Array(value.toSchema().toBER(false)));
 
-  for (let i = 0; i < subjectView.length; i++) {
-    if (subjectView[i] !== issuerView[i]) {
-      return false;
-    }
-  }
-
-  return true;
+  return name(a) === name(b);
 }
 
 /**

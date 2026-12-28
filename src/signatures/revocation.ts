@@ -89,6 +89,10 @@ export class DefaultRevocationProvider implements RevocationProvider {
       // Send request
       const response = await this.sendOcspRequest(ocspUrl, request);
 
+      if (!(await isOcspResponseFor(response, certObj, issuerObj))) {
+        throw new RevocationError("OCSP response does not know this certificate");
+      }
+
       return response;
     } catch (error) {
       console.warn(`Could not get OCSP for certificate`);
@@ -122,7 +126,7 @@ export class DefaultRevocationProvider implements RevocationProvider {
         try {
           const crl = await this.fetchCrl(url);
 
-          if (crl) {
+          if (crl && isCrlFor(crl, certObj)) {
             return crl;
           }
         } catch (error) {
@@ -415,6 +419,32 @@ export class DefaultRevocationProvider implements RevocationProvider {
 
       return null;
     }
+  }
+}
+
+/** Whether the response says "good" or "revoked" about this very certificate. */
+async function isOcspResponseFor(
+  response: Uint8Array,
+  cert: pkijs.Certificate,
+  issuer: pkijs.Certificate,
+): Promise<boolean> {
+  const ocspResp = new pkijs.OCSPResponse({ schema: fromBER(toArrayBuffer(response)).result });
+  const { isForCertificate, status } = await ocspResp.getCertificateStatus(cert, issuer);
+
+  // 0 = good, 1 = revoked, 2 = unknown
+  return isForCertificate && status !== 2;
+}
+
+/** Whether these bytes are a CRL from the issuer of this certificate. */
+function isCrlFor(crl: Uint8Array, cert: pkijs.Certificate): boolean {
+  try {
+    const { issuer } = new pkijs.CertificateRevocationList({
+      schema: fromBER(toArrayBuffer(crl)).result,
+    });
+
+    return issuer.isEqual(cert.issuer);
+  } catch {
+    return false;
   }
 }
 

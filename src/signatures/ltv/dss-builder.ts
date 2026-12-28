@@ -156,9 +156,10 @@ export class DSSBuilder {
   /**
    * Add LTV data for a signature or timestamp.
    *
-   * Creates VRI entry keyed by SHA-1 hash of cmsBytes.
+   * Creates VRI entry keyed by SHA-1 hash of cmsBytes, unless `vri` is false
+   * because the CMS itself is not in the document.
    */
-  async addLtvData(ltvData: LtvData): Promise<void> {
+  async addLtvData(ltvData: LtvData, options: { vri?: boolean } = {}): Promise<void> {
     const vriKey = await computeVriKey(ltvData.cmsBytes);
 
     // Collect cert hashes
@@ -200,6 +201,10 @@ export class DSSBuilder {
       crlHashes.push(hash);
     }
 
+    if (options.vri === false) {
+      return;
+    }
+
     // Don't overwrite existing VRI entries
     if (!this.vriEntries.has(vriKey)) {
       this.vriEntries.set(vriKey, {
@@ -223,6 +228,18 @@ export class DSSBuilder {
         });
       }
     }
+  }
+
+  /** Whether the document already holds all of this data. */
+  async includes(ltvData: LtvData): Promise<boolean> {
+    const holds = async (items: Uint8Array[], held: Map<string, DataWithRef>) =>
+      (await Promise.all(items.map(computeSha1Hex))).every(hash => held.get(hash)?.ref);
+
+    return (
+      (await holds(ltvData.certificates, this.certMap)) &&
+      (await holds(ltvData.ocspResponses, this.ocspMap)) &&
+      (await holds(ltvData.crls, this.crlMap))
+    );
   }
 
   /**

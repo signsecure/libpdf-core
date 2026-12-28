@@ -155,13 +155,18 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: createMockRevocationProvider(),
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
 
       // Should have all three certs
-      expect(result.certificates.length).toBeGreaterThanOrEqual(3);
-      expect(result.warnings).toEqual([]);
+      expect(result.certificates).toHaveLength(3);
+
+      // Nothing answered here, and that must not go unnoticed
+      expect(new Set(result.warnings.map(w => w.code))).toEqual(
+        new Set(["CHAIN_INCOMPLETE", "REVOCATION_UNAVAILABLE"]),
+      );
     });
 
     it("handles zero-padded CMS bytes", async () => {
@@ -176,6 +181,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: createMockRevocationProvider(),
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(paddedCms);
@@ -286,6 +292,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: provider,
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
@@ -314,6 +321,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: provider,
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
@@ -343,6 +351,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: provider,
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       // Gather twice with same gatherer instance
@@ -374,6 +383,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: provider,
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
@@ -393,6 +403,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: createMockRevocationProvider(),
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
@@ -413,6 +424,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: createMockRevocationProvider(),
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(cms);
@@ -438,6 +450,7 @@ describe("LtvDataGatherer", () => {
       const gatherer = new LtvDataGatherer({
         revocationProvider: createMockRevocationProvider(),
         gatherTimestampLtv: false,
+        fetch: createMockFetch(new Map()).fetch,
       });
 
       const result = await gatherer.gather(paddedCms);
