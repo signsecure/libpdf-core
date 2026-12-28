@@ -88,6 +88,7 @@ interface ResolvedSignOptions {
   reason?: string;
   location?: string;
   contactInfo?: string;
+  applicationName?: string;
   fieldName?: string;
   appearance?: SignatureAppearanceOptions;
   timestampAuthority?: SignOptions["timestampAuthority"];
@@ -182,6 +183,13 @@ export class PDFSignature {
 
     if (resolved.contactInfo) {
       signatureDict.set("ContactInfo", PdfString.fromString(escapePdfString(resolved.contactInfo)));
+    }
+
+    if (resolved.applicationName) {
+      signatureDict.set(
+        "Prop_Build",
+        PdfDict.of({ App: PdfDict.of({ Name: PdfName.of(resolved.applicationName) }) }),
+      );
     }
 
     const signatureRef = this.pdf.context.registry.register(signatureDict);
@@ -1311,6 +1319,7 @@ export class PDFSignature {
       reason: options.reason,
       location: options.location,
       contactInfo: options.contactInfo,
+      applicationName: options.applicationName,
       fieldName: options.fieldName,
       appearance: options.appearance,
       timestampAuthority: options.timestampAuthority,

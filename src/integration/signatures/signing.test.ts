@@ -106,6 +106,33 @@ describe("signing integration", () => {
     });
   });
 
+  describe("application name", () => {
+    it("records the application in the build dictionary and stays loadable", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "document.pdf"));
+      const signer = await P12Signer.create(
+        await loadFixture("certificates", "test-signer-aes256.p12"),
+        "test123",
+      );
+      const { bytes } = await pdf.sign({ signer, applicationName: "Example Sign #1" });
+
+      expect(new TextDecoder().decode(bytes)).toMatch(
+        /\/Prop_Build\s*<<\s*\/App\s*<<\s*\/Name\s*\/Example#20Sign#20#231\s*>>\s*>>/,
+      );
+      await expect(PDF.load(bytes)).resolves.toBeDefined();
+    });
+
+    it("writes no build dictionary without a name", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "document.pdf"));
+      const signer = await P12Signer.create(
+        await loadFixture("certificates", "test-signer-aes256.p12"),
+        "test123",
+      );
+      const { bytes } = await pdf.sign({ signer });
+
+      expect(new TextDecoder().decode(bytes)).not.toContain("Prop_Build");
+    });
+  });
+
   describe("visible signature appearances", () => {
     it("creates a visible signature widget with a generated appearance", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");

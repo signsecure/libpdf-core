@@ -329,6 +329,13 @@ export interface SignOptions {
   contactInfo?: string;
 
   /**
+   * Name of the application that creates the signature, written to the
+   * signature build dictionary (/Prop_Build). Adobe Acrobat shows it as
+   * "Signature was created using ...".
+   */
+  applicationName?: string;
+
+  /**
    * Signing time to embed in the signature.
    * Defaults to current system time.
    *
